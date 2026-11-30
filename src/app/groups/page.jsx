@@ -1,59 +1,44 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Users,
   Mail,
   Calendar,
   Plus,
-  Loader2,
-  AlertCircle,
   BookOpen,
-  RefreshCw,
   GraduationCap,
   Sparkles,
 } from "lucide-react";
+import { getTokenFromServer } from "../lib/getTokenFromServer";
 
 const SERVER_URL =
   process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:8000";
 
-const GroupPage = () => {
-  const [groups, setGroups] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+async function getGroups() {
+  const token = await getTokenFromServer();
+  console.log(token);
+  const res = await fetch(`${SERVER_URL}/groups`, {
+    headers: {
+      authorization: `Bearer ${token}`,
+    },
+  });
 
-  const fetchGroups = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(`${SERVER_URL}/groups`);
-      if (!res.ok) throw new Error("Failed to load groups. Try again.");
-      const data = await res.json();
-      setGroups(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(err.message || "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (!res.ok) throw new Error("Failed to load groups. Try again.");
 
-  useEffect(() => {
-    fetchGroups();
-  }, []);
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-    try {
-      return new Date(date).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-    } catch {
-      return "—";
-    }
-  };
+function formatDate(date) {
+  if (!date) return "—";
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export default async function GroupPage() {
+  const groups = await getGroups();
 
   return (
     <div className="relative min-h-screen bg-slate-50 py-12">
@@ -77,65 +62,17 @@ const GroupPage = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchGroups}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-              />
-              Refresh
-            </button>
-            <Link
-              href="/add-group"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:shadow-indigo-500/40"
-            >
-              <Plus className="h-4 w-4" />
-              New Group
-            </Link>
-          </div>
+          <Link
+            href="/add-group"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:shadow-indigo-500/40"
+          >
+            <Plus className="h-4 w-4" />
+            New Group
+          </Link>
         </div>
 
-        {/* ===== Loading skeleton ===== */}
-        {loading && (
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="animate-pulse overflow-hidden rounded-2xl border border-slate-200 bg-white p-5"
-              >
-                <div className="h-40 w-full rounded-xl bg-slate-200" />
-                <div className="mt-4 h-4 w-2/3 rounded bg-slate-200" />
-                <div className="mt-2 h-3 w-1/3 rounded bg-slate-200" />
-                <div className="mt-5 h-9 w-full rounded bg-slate-100" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ===== Error state ===== */}
-        {!loading && error && (
-          <div className="mx-auto mt-16 max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-rose-50 text-rose-600">
-              <AlertCircle className="h-6 w-6" />
-            </span>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">
-              Couldn't load groups
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">{error}</p>
-            <button
-              onClick={fetchGroups}
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25"
-            >
-              <RefreshCw className="h-4 w-4" /> Try Again
-            </button>
-          </div>
-        )}
-
         {/* ===== Empty state ===== */}
-        {!loading && !error && groups.length === 0 && (
+        {groups.length === 0 && (
           <div className="mx-auto mt-16 max-w-md rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-indigo-50 text-indigo-600">
               <Users className="h-7 w-7" />
@@ -156,7 +93,7 @@ const GroupPage = () => {
         )}
 
         {/* ===== Groups grid ===== */}
-        {!loading && !error && groups.length > 0 && (
+        {groups.length > 0 && (
           <>
             <p className="mt-8 text-sm text-slate-500">
               Showing{" "}
@@ -180,9 +117,6 @@ const GroupPage = () => {
                         src={g.imageUrl}
                         alt={g.name}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        onError={(e) => {
-                          e.target.style.display = "none";
-                        }}
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-slate-400">
@@ -190,7 +124,6 @@ const GroupPage = () => {
                       </div>
                     )}
 
-                    {/* Subject badge */}
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-indigo-700 backdrop-blur">
                       <BookOpen className="h-3 w-3" />
                       {g.subject || "General"}
@@ -203,7 +136,6 @@ const GroupPage = () => {
                       {g.name || "Untitled Group"}
                     </h3>
 
-                    {/* Meta */}
                     <div className="mt-3 space-y-1.5 text-xs text-slate-500">
                       {g.userEmail && (
                         <p className="flex items-center gap-1.5">
@@ -217,7 +149,6 @@ const GroupPage = () => {
                       </p>
                     </div>
 
-                    {/* Footer */}
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                       <span className="inline-flex items-center gap-1.5 text-sm text-slate-500">
                         <Users className="h-4 w-4" />
@@ -240,6 +171,4 @@ const GroupPage = () => {
       </div>
     </div>
   );
-};
-
-export default GroupPage;
+}

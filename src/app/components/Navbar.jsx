@@ -31,6 +31,7 @@ const Navbar = () => {
     { name: "Features", href: "/features" },
     { name: "Groups", href: "/groups" },
     { name: "How it works", href: "/how" },
+    { name: "New", href: "/add-new-group" },
   ];
 
   // Auth-only nav (logged-in users)

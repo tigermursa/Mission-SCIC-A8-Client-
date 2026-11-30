@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { getTokenFromClient } from "../lib/getTokenFromClient";
 
 const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:8000";
 
@@ -60,10 +61,14 @@ const AddGroupPage = () => {
         userEmail: user.email,
         createdAt: new Date().toISOString(),
       };
+      const token = await getTokenFromClient();
 
       const res = await fetch(`${API_URL}/groups`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(payload),
       });
 

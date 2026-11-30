@@ -6,7 +6,6 @@ export const getTokenFromServer = async () => {
     headers: await headers(),
   });
   const token = jwtToken?.token;
-  console.log("Token in getTokenFromServer:", token);
 
   return token;
 };
